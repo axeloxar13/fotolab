@@ -1,4 +1,8 @@
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/theme_provider.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -8,12 +12,13 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _darkMode = false;
   double _exportQuality = 85;
   String _comparisonMode = 'isolate';
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -26,8 +31,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Text(
             'Personalización',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           const SizedBox(height: 16),
 
@@ -35,13 +41,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: SwitchListTile(
               secondary: const Icon(Icons.dark_mode_outlined),
               title: const Text('Tema oscuro'),
-              subtitle: const Text('Personaliza la apariencia de FotoLab'),
-              value: _darkMode,
-              onChanged: (value) {
-                setState(() {
-                  _darkMode = value;
-                });
-              },
+              subtitle: const Text(
+                'Personaliza la apariencia de FotoLab',
+              ),
+              value: themeProvider.isDarkMode,
+              onChanged: themeProvider.toggleTheme,
             ),
           ),
 
@@ -49,8 +53,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           Text(
             'Exportación',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           const SizedBox(height: 16),
 
@@ -66,7 +71,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(width: 12),
                       Text(
                         'Calidad de imagen',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -102,8 +109,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           Text(
             'Rendimiento',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
           ),
           const SizedBox(height: 8),
 
@@ -122,14 +130,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   RadioListTile<String>(
                     value: 'isolate',
                     title: Text('Usar Isolate'),
-                    subtitle: Text('Procesamiento en segundo plano'),
+                    subtitle: Text(
+                      'Procesamiento en segundo plano',
+                    ),
                     secondary: Icon(Icons.speed),
                   ),
                   Divider(height: 1),
                   RadioListTile<String>(
                     value: 'main',
                     title: Text('Hilo principal'),
-                    subtitle: Text('Procesamiento tradicional'),
+                    subtitle: Text(
+                      'Procesamiento tradicional',
+                    ),
                     secondary: Icon(Icons.memory),
                   ),
                 ],

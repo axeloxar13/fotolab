@@ -1,3 +1,6 @@
+
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 class FilterChipCard extends StatelessWidget {
@@ -13,6 +16,35 @@ class FilterChipCard extends StatelessWidget {
     this.isSelected = false,
     this.onTap,
   });
+
+  Widget _buildThumbnail() {
+    if (imagePath.startsWith('assets/')) {
+      return Image.asset(
+        imagePath,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _placeholder();
+        },
+      );
+    }
+
+    return Image.file(
+      File(imagePath),
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return _placeholder();
+      },
+    );
+  }
+
+  Widget _placeholder() {
+    return const ColoredBox(
+      color: Colors.black12,
+      child: Center(
+        child: Icon(Icons.image_not_supported_outlined),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,16 +71,7 @@ class FilterChipCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: Image.asset(
-                    imagePath,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const ColoredBox(
-                        color: Colors.black12,
-                        child: Icon(Icons.image_not_supported_outlined),
-                      );
-                    },
-                  ),
+                  child: _buildThumbnail(),
                 ),
               ),
             ),
@@ -60,7 +83,9 @@ class FilterChipCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isSelected
+                    ? FontWeight.bold
+                    : FontWeight.normal,
                 color: isSelected
                     ? primaryColor
                     : Theme.of(context).colorScheme.onSurface,

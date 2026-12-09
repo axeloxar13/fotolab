@@ -1,5 +1,10 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'providers/photo_provider.dart';
+import 'providers/theme_provider.dart';
 
 import 'screens/gallery_screen.dart';
 import 'screens/settings_screen.dart';
@@ -52,6 +57,7 @@ final GoRouter _router = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
         final imagePath = state.extra as String?;
+
         return EditorScreen(
           imagePath: imagePath ?? 'assets/images/sample_1.jpg',
         );
@@ -61,11 +67,14 @@ final GoRouter _router = GoRouter(
       path: '/foto/:id',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        final id = int.tryParse(state.pathParameters['id'] ?? '');
+        final id = state.pathParameters['id']!;
 
-        if (id == null ||
-            id < 0 ||
-            id >= GalleryScreen.photos.length) {
+        final photo = Provider.of<PhotoProvider>(
+          context,
+          listen: false,
+        ).getPhotoById(id);
+
+        if (photo == null) {
           return const Scaffold(
             body: Center(
               child: Text('Fotografía no encontrada'),
@@ -73,10 +82,12 @@ final GoRouter _router = GoRouter(
           );
         }
 
-        final photo = GalleryScreen.photos[id];
-
         return PhotoDetailScreen(
-          imagePath: photo['image']!,
+          photoId: photo.id,
+          imagePath: photo.imagePath,
+          photoName: photo.name,
+          filterName: photo.filterName,
+          date: '${photo.createdAt.day}/${photo.createdAt.month}/${photo.createdAt.year}',
         );
       },
     ),
@@ -84,7 +95,19 @@ final GoRouter _router = GoRouter(
 );
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => PhotoProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider(),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -92,16 +115,35 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'FotoLab',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-        ),
-        useMaterial3: true,
-      ),
-      routerConfig: _router,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return MaterialApp.router(
+          title: 'FotoLab',
+          debugShowCheckedModeBanner: false,
+
+          themeMode: themeProvider.isDarkMode
+              ? ThemeMode.dark
+              : ThemeMode.light,
+
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.deepPurple,
+              brightness: Brightness.light,
+            ),
+            useMaterial3: true,
+          ),
+
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.deepPurple,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+
+          routerConfig: _router,
+        );
+      },
     );
   }
 }
