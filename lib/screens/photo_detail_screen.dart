@@ -1,6 +1,13 @@
+
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/photo_provider.dart';
 
 class PhotoDetailScreen extends StatelessWidget {
+  final String photoId;
   final String imagePath;
   final String photoName;
   final String filterName;
@@ -9,12 +16,39 @@ class PhotoDetailScreen extends StatelessWidget {
 
   const PhotoDetailScreen({
     super.key,
-    this.imagePath = 'assets/images/sample_1.jpg',
-    this.photoName = 'Naturaleza',
+    required this.photoId,
+    required this.imagePath,
+    this.photoName = 'Fotografía',
     this.filterName = 'Original',
-    this.date = '09 de diciembre de 2026',
+    this.date = 'Sin fecha',
     this.heroTag = 'photo-detail',
   });
+
+  Widget _buildImage() {
+    if (imagePath.startsWith('assets/')) {
+      return Image.asset(
+        imagePath,
+        fit: BoxFit.contain,
+      );
+    }
+
+    return Image.file(
+      File(imagePath),
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) {
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.broken_image_outlined, size: 64),
+              SizedBox(height: 12),
+              Text('No se pudo cargar la fotografía'),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _confirmDelete(BuildContext context) async {
     final shouldDelete = await showDialog<bool>(
@@ -44,8 +78,14 @@ class PhotoDetailScreen extends StatelessWidget {
     );
 
     if (shouldDelete == true && context.mounted) {
+      await context.read<PhotoProvider>().removePhoto(photoId);
+
+      if (!context.mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fotografía eliminada correctamente')),
+        const SnackBar(
+          content: Text('Fotografía eliminada correctamente'),
+        ),
       );
 
       Navigator.pop(context);
@@ -77,12 +117,11 @@ class PhotoDetailScreen extends StatelessWidget {
               child: Center(
                 child: Hero(
                   tag: heroTag,
-                  child: Image.asset(imagePath, fit: BoxFit.contain),
+                  child: _buildImage(),
                 ),
               ),
             ),
           ),
-
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
@@ -97,11 +136,11 @@ class PhotoDetailScreen extends StatelessWidget {
               children: [
                 Text(
                   photoName,
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 const SizedBox(height: 20),
-
                 Row(
                   children: [
                     const Icon(Icons.filter_vintage_outlined),
@@ -116,16 +155,16 @@ class PhotoDetailScreen extends StatelessWidget {
                           ),
                           Text(
                             filterName,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 20),
-
                 Row(
                   children: [
                     const Icon(Icons.calendar_today_outlined),
@@ -140,16 +179,16 @@ class PhotoDetailScreen extends StatelessWidget {
                           ),
                           Text(
                             date,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 24),
-
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
