@@ -1,4 +1,6 @@
+
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../widgets/photo_tile.dart';
 import '../widgets/empty_state.dart';
@@ -24,11 +26,6 @@ class GalleryScreen extends StatelessWidget {
     },
   ];
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,9 +38,10 @@ class GalleryScreen extends StatelessWidget {
         actions: [
           IconButton(
             onPressed: () {
-              _showMessage(context, 'Ajustes disponibles próximamente');
+              context.go('/ajustes');
             },
             icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Ajustes',
           ),
           const SizedBox(width: 8),
         ],
@@ -56,7 +54,7 @@ class GalleryScreen extends StatelessWidget {
                   'Agrega tu primera fotografía y comienza a editarla.',
               buttonText: 'Agregar fotografía',
               onPressed: () {
-                _showMessage(context, 'Seleccionar imagen próximamente');
+                context.push('/seleccionar');
               },
             )
           : Padding(
@@ -95,10 +93,7 @@ class GalleryScreen extends StatelessWidget {
                           title: photo['title']!,
                           date: photo['date']!,
                           onTap: () {
-                            _showMessage(
-                              context,
-                              'Detalle de ${photo['title']} próximamente',
-                            );
+                            context.push('/foto/$index');
                           },
                         );
                       },
@@ -109,7 +104,7 @@ class GalleryScreen extends StatelessWidget {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          _showMessage(context, 'Seleccionar imagen próximamente');
+          context.push('/seleccionar');
         },
         icon: const Icon(Icons.add_photo_alternate_outlined),
         label: const Text('Agregar foto'),
