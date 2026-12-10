@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/photo_provider.dart';
+import '../providers/performance_provider.dart';
 import '../services/filter_service.dart';
 import '../services/photo_storage_service.dart';
 import '../widgets/filter_chip_card.dart';
@@ -108,14 +108,29 @@ class _EditorScreenState extends State<EditorScreen> {
       _isProcessing = true;
     });
 
-    try {
-      final stopwatch = Stopwatch()..start();
+    // Permite que Flutter dibuje el indicador de carga.
+    await Future<void>.delayed(
+        const Duration(milliseconds: 50),
+        );
 
-      final result = await FilterService.applyFilter(
-        imageBytes: _originalBytes!,
-        filterName: filterNames[_selectedFilter],
-        intensity: intensity,
-      );
+        if (!mounted) return;
+
+        final performanceProvider = context.read<PerformanceProvider>();
+
+        try {
+        final stopwatch = Stopwatch()..start();
+
+      final result = performanceProvider.useIsolate
+          ? await FilterService.applyFilter(
+              imageBytes: _originalBytes!,
+              filterName: filterNames[_selectedFilter],
+              intensity: intensity,
+            )
+          : await FilterService.applyFilterOnMain(
+              imageBytes: _originalBytes!,
+              filterName: filterNames[_selectedFilter],
+              intensity: intensity,
+            );
 
       stopwatch.stop();
 
@@ -129,6 +144,7 @@ class _EditorScreenState extends State<EditorScreen> {
       debugPrint(
         'Filtro ${filters[_selectedFilter]} | '
         'Intensidad: ${(intensity * 100).round()}% | '
+        'Modo: ${performanceProvider.useIsolate ? "isolate" : "main"} | '
         'Tiempo: ${stopwatch.elapsedMilliseconds} ms',
       );
     } catch (error) {

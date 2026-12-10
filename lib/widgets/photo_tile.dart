@@ -1,3 +1,6 @@
+
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 class PhotoTile extends StatelessWidget {
@@ -16,6 +19,26 @@ class PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final image = imagePath.startsWith('assets/')
+        ? Image.asset(
+            imagePath,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(
+                child: Icon(Icons.broken_image_outlined),
+              );
+            },
+          )
+        : Image.file(
+            File(imagePath),
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(
+                child: Icon(Icons.broken_image_outlined),
+              );
+            },
+          );
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -27,13 +50,7 @@ class PhotoTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              imagePath,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return const Center(child: Icon(Icons.broken_image_outlined));
-              },
-            ),
+            image,
             Positioned(
               left: 0,
               right: 0,
@@ -44,7 +61,10 @@ class PhotoTile extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black54],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black54,
+                    ],
                   ),
                 ),
                 child: Column(
