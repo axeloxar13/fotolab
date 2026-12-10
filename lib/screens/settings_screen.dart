@@ -1,8 +1,8 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/theme_provider.dart';
+import '../providers/performance_provider.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -13,11 +13,11 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   double _exportQuality = 85;
-  String _comparisonMode = 'isolate';
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final performanceProvider = context.watch<PerformanceProvider>();
 
     return Scaffold(
       appBar: AppBar(
@@ -117,31 +117,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           Card(
             child: RadioGroup<String>(
-              groupValue: _comparisonMode,
+              groupValue: performanceProvider.comparisonMode,
               onChanged: (value) {
-                if (value == null) return;
-
-                setState(() {
-                  _comparisonMode = value;
-                });
+                if (value != null) {
+                  performanceProvider.setComparisonMode(value);
+                }
               },
               child: const Column(
                 children: [
                   RadioListTile<String>(
                     value: 'isolate',
                     title: Text('Usar Isolate'),
-                    subtitle: Text(
-                      'Procesamiento en segundo plano',
-                    ),
+                    subtitle: Text('Procesamiento en segundo plano'),
                     secondary: Icon(Icons.speed),
                   ),
                   Divider(height: 1),
                   RadioListTile<String>(
                     value: 'main',
                     title: Text('Hilo principal'),
-                    subtitle: Text(
-                      'Procesamiento tradicional',
-                    ),
+                    subtitle: Text('Procesamiento tradicional'),
                     secondary: Icon(Icons.memory),
                   ),
                 ],

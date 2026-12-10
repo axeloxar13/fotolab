@@ -19,6 +19,19 @@ class FilterService {
     );
   }
 
+  /// Procesa la fotografía directamente en el hilo principal.
+  static Future<Uint8List> applyFilterOnMain({
+    required Uint8List imageBytes,
+    required String filterName,
+    double intensity = 1.0,
+  }) async {
+    return processImage(
+      imageBytes,
+      filterName,
+      intensity,
+    );
+  }
+
   /// Procesamiento de imagen.
   static Uint8List processImage(
     Uint8List imageBytes,

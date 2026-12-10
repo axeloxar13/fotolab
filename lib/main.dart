@@ -1,10 +1,10 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/photo_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/performance_provider.dart';
 
 import 'screens/gallery_screen.dart';
 import 'screens/settings_screen.dart';
@@ -87,7 +87,8 @@ final GoRouter _router = GoRouter(
           imagePath: photo.imagePath,
           photoName: photo.name,
           filterName: photo.filterName,
-          date: '${photo.createdAt.day}/${photo.createdAt.month}/${photo.createdAt.year}',
+          date:
+              '${photo.createdAt.day}/${photo.createdAt.month}/${photo.createdAt.year}',
         );
       },
     ),
@@ -103,6 +104,9 @@ void main() {
         ),
         ChangeNotifierProvider(
           create: (_) => ThemeProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PerformanceProvider(),
         ),
       ],
       child: const MyApp(),
@@ -120,11 +124,9 @@ class MyApp extends StatelessWidget {
         return MaterialApp.router(
           title: 'FotoLab',
           debugShowCheckedModeBanner: false,
-
           themeMode: themeProvider.isDarkMode
               ? ThemeMode.dark
               : ThemeMode.light,
-
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: Colors.deepPurple,
@@ -132,7 +134,6 @@ class MyApp extends StatelessWidget {
             ),
             useMaterial3: true,
           ),
-
           darkTheme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: Colors.deepPurple,
@@ -140,7 +141,6 @@ class MyApp extends StatelessWidget {
             ),
             useMaterial3: true,
           ),
-
           routerConfig: _router,
         );
       },
