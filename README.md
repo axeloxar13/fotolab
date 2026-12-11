@@ -179,8 +179,5 @@ Esta medición corresponde a una ejecución diferente y no forma parte de la tab
 - Comparar el rendimiento de diferentes estrategias de procesamiento.
 - Evaluar el comportamiento de la aplicación en un dispositivo físico.
 
-## 👨‍💻 Autor
-
-**Axel Carrillo**
 
 Proyecto de práctica — Desarrollo Móvil con Flutter.
