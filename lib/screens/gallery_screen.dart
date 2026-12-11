@@ -21,28 +21,27 @@ typedef _Item = ({
 });
 
 enum _Sort {
-  recent('Recientes', Icons.schedule_rounded),
-  oldest('Antiguas', Icons.history_rounded),
-  alphabetical('A–Z', Icons.sort_by_alpha_rounded);
+  recent('Más recientes'),
+  oldest('Más antiguas'),
+  alphabetical('Nombre (A–Z)');
 
-  const _Sort(this.label, this.icon);
+  const _Sort(this.label);
 
   final String label;
-  final IconData icon;
 }
 
 abstract final class _Layout {
   static const double maxContentWidth = 1100;
-  static const double gutter = 16;
-  static const double spacing = 14;
-  static const double radius = 24;
+  static const double gutter = 20;
+  static const double radius = PhotoTile.radius;
+  static const double featuredHeight = 280;
   static const double fabClearance = 104;
 
   static const grid = SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 240,
-    crossAxisSpacing: spacing,
-    mainAxisSpacing: spacing,
-    childAspectRatio: 0.78,
+    maxCrossAxisExtent: 220,
+    crossAxisSpacing: 12,
+    mainAxisSpacing: 20,
+    childAspectRatio: 0.8,
   );
 }
 
@@ -146,6 +145,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final provider = context.watch<PhotoProvider>();
     final isLoading = provider.isLoading;
     final items = <_Item>[
@@ -160,6 +160,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final hasPhotos = !isLoading && items.isNotEmpty;
 
     return Scaffold(
+      backgroundColor: colors.surface,
       body: NotificationListener<UserScrollNotification>(
         onNotification: _onScroll,
         child: LayoutBuilder(
@@ -174,10 +175,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
               keyboardDismissBehavior:
                   ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
-                _buildAppBar(context),
+                _buildAppBar(context, side),
                 if (isLoading)
                   SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: side),
+                    padding: EdgeInsets.fromLTRB(side, 16, side, 0),
                     sliver: const _LoadingGrid(),
                   )
                 else if (items.isEmpty)
@@ -205,7 +206,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 onPressed: _addPhoto,
                 isExtended: extended,
                 tooltip: 'Agregar foto',
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                elevation: 2,
+                backgroundColor: colors.onSurface,
+                foregroundColor: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                icon: const Icon(Icons.add_rounded),
                 label: const Text('Agregar foto'),
               ),
             )
@@ -213,20 +220,31 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  Widget _buildAppBar(BuildContext context) {
-    return SliverAppBar.large(
-      title: const Text(
-        'Mi Galería',
-        style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      ),
+  Widget _buildAppBar(BuildContext context, double side) {
+    final theme = Theme.of(context);
+
+    return SliverAppBar(
+      pinned: true,
+      toolbarHeight: 72,
+      backgroundColor: theme.colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       centerTitle: false,
+      titleSpacing: side,
+      title: Text(
+        'Mi Galería',
+        style: theme.textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.8,
+        ),
+      ),
       actions: [
-        IconButton.filledTonal(
+        IconButton(
           onPressed: () => context.go('/ajustes'),
           icon: const Icon(Icons.settings_outlined),
           tooltip: 'Ajustes',
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: side - 8),
       ],
     );
   }
@@ -236,6 +254,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     List<_Item> all,
     double side,
   ) {
+    final theme = Theme.of(context);
     final now = DateTime.now();
     final thisMonth = all
         .where((i) =>
@@ -245,8 +264,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final visible = _visibleItems(all);
     final isSearching = _query.trim().isNotEmpty;
 
-    // La foto destacada sale de la cuadrícula para no duplicarla
-    // (evita además conflictos si PhotoTile usa Hero).
+    // La foto destacada sale de la cuadrícula para no duplicarla.
     final featured =
         !isSearching && _sort == _Sort.recent && visible.length >= 3
             ? visible.first
@@ -254,17 +272,27 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final gridItems = featured == null ? visible : visible.sublist(1);
 
     final horizontal = EdgeInsets.symmetric(horizontal: side);
+    final noun = all.length == 1 ? 'fotografía' : 'fotografías';
 
     return [
       SliverPadding(
         padding: horizontal,
         sliver: SliverList.list(
           children: [
-            _SummaryCard(total: all.length, thisMonth: thisMonth),
-            const SizedBox(height: 16),
-            _buildSearchBar(context),
-            const SizedBox(height: 8),
-            _buildSortChips(),
+            Text(
+              '${all.length} $noun  ·  $thisMonth este mes',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(child: _buildSearchField(context)),
+                const SizedBox(width: 10),
+                _buildSortButton(context),
+              ],
+            ),
           ],
         ),
       ),
@@ -277,16 +305,24 @@ class _GalleryScreenState extends State<GalleryScreen> {
         SliverPadding(
           padding: horizontal,
           sliver: SliverToBoxAdapter(
-            child: SizedBox(height: 300, child: _buildTile(featured)),
+            child: SizedBox(
+              height: _Layout.featuredHeight,
+              // Usa la imagen original para que no se vea borrosa en grande.
+              child: _buildPhoto(featured, featured.imagePath),
+            ),
           ),
         ),
       ],
       if (_sort == _Sort.alphabetical) ...[
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        const SliverToBoxAdapter(child: SizedBox(height: 24)),
         _buildGrid(gridItems, side),
       ] else
         for (final section in _groupByMonth(gridItems).entries) ...[
-          _SectionHeader(title: section.key, side: side),
+          _SectionHeader(
+            title: section.key,
+            count: section.value.length,
+            side: side,
+          ),
           _buildGrid(section.value, side),
         ],
       SliverToBoxAdapter(
@@ -308,49 +344,65 @@ class _GalleryScreenState extends State<GalleryScreen> {
     return sections;
   }
 
-  Widget _buildSearchBar(BuildContext context) {
+  Widget _buildSearchField(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return SearchBar(
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(_Layout.radius),
+          borderSide: BorderSide(color: color),
+        );
+
+    return TextField(
       controller: _searchController,
-      hintText: 'Buscar por nombre',
-      leading: const Icon(Icons.search_rounded),
-      elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 16),
-      ),
       textInputAction: TextInputAction.search,
       onChanged: _setQuery,
       onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-      trailing: [
-        if (_query.isNotEmpty)
-          IconButton(
-            onPressed: _clearSearch,
-            icon: const Icon(Icons.close_rounded),
-            tooltip: 'Borrar búsqueda',
-          ),
-      ],
+      decoration: InputDecoration(
+        hintText: 'Buscar por nombre',
+        isDense: true,
+        filled: true,
+        fillColor: colors.surfaceContainerLow,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                onPressed: _clearSearch,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                tooltip: 'Borrar búsqueda',
+              ),
+        enabledBorder: border(colors.outlineVariant),
+        focusedBorder: border(colors.onSurface),
+      ),
     );
   }
 
-  Widget _buildSortChips() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final option in _Sort.values) ...[
-            ChoiceChip(
-              avatar: Icon(option.icon, size: 18),
-              label: Text(option.label),
-              showCheckmark: false,
-              shape: const StadiumBorder(),
-              selected: _sort == option,
-              onSelected: (_) => setState(() => _sort = option),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ],
+  Widget _buildSortButton(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final borderRadius = BorderRadius.circular(_Layout.radius);
+
+    return PopupMenuButton<_Sort>(
+      tooltip: 'Ordenar: ${_sort.label}',
+      initialValue: _sort,
+      position: PopupMenuPosition.under,
+      borderRadius: borderRadius,
+      onSelected: (option) => setState(() => _sort = option),
+      itemBuilder: (context) => [
+        for (final option in _Sort.values)
+          CheckedPopupMenuItem(
+            value: option,
+            checked: option == _sort,
+            child: Text(option.label),
+          ),
+      ],
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: const Icon(Icons.swap_vert_rounded, size: 22),
       ),
     );
   }
@@ -361,156 +413,70 @@ class _GalleryScreenState extends State<GalleryScreen> {
       sliver: SliverGrid.builder(
         gridDelegate: _Layout.grid,
         itemCount: items.length,
-        itemBuilder: (context, index) => _buildTile(items[index]),
+        itemBuilder: (context, index) => _buildThumbnail(items[index]),
       ),
     );
   }
 
-  Widget _buildTile(_Item item) {
+  Widget _buildThumbnail(_Item item) {
     return FutureBuilder<String>(
+      key: ValueKey(item.id),
       future: _getThumbnail(item.imagePath),
       builder: (context, snapshot) {
-        final thumbnailPath = snapshot.data ?? item.imagePath;
-
-        return PhotoTile(
-          key: ValueKey(item.id),
-          imagePath: thumbnailPath,
-          title: item.name,
-          date: _Dates.short(item.createdAt),
-          onTap: () => _openPhoto(item.id),
-        );
+        // Si la miniatura falla, se muestra la imagen original.
+        final path =
+            snapshot.data ?? (snapshot.hasError ? item.imagePath : null);
+        return _buildPhoto(item, path);
       },
     );
   }
-}
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.total, required this.thisMonth});
-
-  final int total;
-  final int thisMonth;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.primary, colors.tertiary],
-        ),
-        borderRadius: BorderRadius.circular(_Layout.radius),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -20,
-            bottom: -28,
-            child: ExcludeSemantics(
-              child: Icon(
-                Icons.photo_camera_rounded,
-                size: 140,
-                color: colors.onPrimary.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tus recuerdos',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: colors.onPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 32,
-                  runSpacing: 12,
-                  children: [
-                    _Stat(
-                      value: total,
-                      label: total == 1 ? 'fotografía' : 'fotografías',
-                    ),
-                    _Stat(value: thisMonth, label: 'este mes'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-
-  final int value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onPrimary;
-
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$value',
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(color: color),
-          ),
-        ],
-      ),
+  Widget _buildPhoto(_Item item, String? path) {
+    return PhotoTile(
+      imagePath: path,
+      title: item.name,
+      date: _Dates.short(item.createdAt),
+      onTap: () => _openPhoto(item.id),
     );
   }
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.side});
+  const _SectionHeader({required this.title, required this.side, this.count});
 
   final String title;
   final double side;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return SliverPadding(
-      padding: EdgeInsets.fromLTRB(side + 4, 24, side + 4, 12),
+      padding: EdgeInsets.fromLTRB(side, 28, side, 12),
       sliver: SliverToBoxAdapter(
-        child: Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ),
+            if (count != null)
+              Text(
+                '$count',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -528,12 +494,12 @@ class _NoResults extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 48, 32, 0),
+      padding: const EdgeInsets.fromLTRB(32, 56, 32, 0),
       child: Column(
         children: [
           Icon(
             Icons.image_search_rounded,
-            size: 64,
+            size: 40,
             color: theme.colorScheme.outline,
           ),
           const SizedBox(height: 16),
@@ -542,8 +508,8 @@ class _NoResults extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
+          const SizedBox(height: 8),
+          TextButton(
             onPressed: onClear,
             child: const Text('Borrar búsqueda'),
           ),
@@ -592,18 +558,33 @@ class _LoadingGridState extends State<_LoadingGrid>
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final color = Theme.of(context).colorScheme.surfaceContainerHigh;
+
+    Widget block({double? height, double? width}) => Container(
+          height: height,
+          width: width,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(
+              height == null ? _Layout.radius : 4,
+            ),
+          ),
+        );
 
     return SliverFadeTransition(
       opacity: _opacity,
       sliver: SliverGrid.builder(
         gridDelegate: _Layout.grid,
         itemCount: 6,
-        itemBuilder: (context, index) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(_Layout.radius),
-          ),
+        itemBuilder: (context, index) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: block(width: double.infinity)),
+            const SizedBox(height: 12),
+            block(height: 10, width: 96),
+            const SizedBox(height: 8),
+            block(height: 8, width: 64),
+          ],
         ),
       ),
     );
