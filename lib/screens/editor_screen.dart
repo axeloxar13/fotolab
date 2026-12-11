@@ -35,6 +35,10 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _allowExit = false;
   bool _showOriginal = false;
 
+  int? _lastProcessingTime;
+  String? _lastProcessingMode;
+  String? _lastProcessedFilter;
+
   Uint8List? _originalBytes;
   Uint8List? _editedBytes;
 
@@ -110,15 +114,15 @@ class _EditorScreenState extends State<EditorScreen> {
 
     // Permite que Flutter dibuje el indicador de carga.
     await Future<void>.delayed(
-        const Duration(milliseconds: 50),
-        );
+      const Duration(milliseconds: 50),
+    );
 
-        if (!mounted) return;
+    if (!mounted) return;
 
-        final performanceProvider = context.read<PerformanceProvider>();
+    final performanceProvider = context.read<PerformanceProvider>();
 
-        try {
-        final stopwatch = Stopwatch()..start();
+    try {
+      final stopwatch = Stopwatch()..start();
 
       final result = performanceProvider.useIsolate
           ? await FilterService.applyFilter(
@@ -139,6 +143,11 @@ class _EditorScreenState extends State<EditorScreen> {
       setState(() {
         _editedBytes = result;
         _isProcessing = false;
+        _lastProcessingTime = stopwatch.elapsedMilliseconds;
+        _lastProcessingMode = performanceProvider.useIsolate
+            ? 'Isolate'
+            : 'Hilo principal';
+        _lastProcessedFilter = filters[_selectedFilter];
       });
 
       debugPrint(
@@ -279,6 +288,65 @@ class _EditorScreenState extends State<EditorScreen> {
       fit: BoxFit.contain,
       width: double.infinity,
       height: double.infinity,
+    );
+  }
+
+  void _openExpandedPreview() {
+    if (_editedBytes == null || _isProcessing) return;
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (dialogContext) {
+        return Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: InteractiveViewer(
+                    minScale: 0.5,
+                    maxScale: 5,
+                    child: Center(
+                      child: Image.memory(
+                        _showOriginal ? _originalBytes! : _editedBytes!,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: IconButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                    tooltip: 'Cerrar vista ampliada',
+                  ),
+                ),
+                const Positioned(
+                  bottom: 24,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Text(
+                      'Pellizca para acercar o alejar',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -468,6 +536,24 @@ class _EditorScreenState extends State<EditorScreen> {
                             ),
                           ),
                         ),
+                        if (!_isProcessing)
+                          Positioned(
+                            top: 14,
+                            right: 14,
+                            child: Material(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(30),
+                              child: IconButton(
+                                onPressed: _openExpandedPreview,
+                                icon: const Icon(
+                                  Icons.zoom_out_map_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                                tooltip: 'Ampliar fotografía',
+                              ),
+                            ),
+                          ),
                         if (_showOriginal)
                           Positioned(
                             top: 14,
@@ -541,6 +627,65 @@ class _EditorScreenState extends State<EditorScreen> {
                     ),
                   ),
                 ),
+                if (_lastProcessingTime != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF242424),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _goldColor.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.speed_rounded,
+                            color: _goldColor,
+                            size: 21,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Rendimiento del filtro',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$_lastProcessedFilter · $_lastProcessingMode',
+                                  style: const TextStyle(
+                                    color: Colors.white60,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '${(_lastProcessingTime! / 1000).toStringAsFixed(2)} s',
+                            style: const TextStyle(
+                              color: _goldColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
