@@ -1,39 +1,39 @@
 name: fotolab
-description: "A new Flutter project."
-# The following line prevents the package from being accidentally published to
-# pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+description: "Un nuevo proyecto de Flutter."
+# La siguiente línea evita que el paquete se publique accidentalmente en
+# pub.dev usando `flutter pub publish`. Esto es preferible para paquetes privados.
+publish_to: 'none' # Elimina esta línea si deseas publicar en pub.dev
 
-# The following defines the version and build number for your application.
-# A version number is three numbers separated by dots, like 1.2.43
-# followed by an optional build number separated by a +.
-# Both the version and the builder number may be overridden in flutter
-# build by specifying --build-name and --build-number, respectively.
-# In Android, build-name is used as versionName while build-number used as versionCode.
-# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
-# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
-# Read more about iOS versioning at
+# A continuación se define la versión y el número de compilación de tu aplicación.
+# Un número de versión está formado por tres números separados por puntos, como 1.2.43,
+# seguido de un número de compilación opcional separado por un +.
+# Tanto la versión como el número de compilación pueden sobrescribirse con
+# `flutter build` especificando --build-name y --build-number, respectivamente.
+# En Android, build-name se usa como versionName y build-number como versionCode.
+# Lee más sobre versionado de Android en https://developer.android.com/studio/publish/versioning
+# En iOS, build-name se usa como CFBundleShortVersionString y build-number como CFBundleVersion.
+# Lee más sobre versionado de iOS en
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-# In Windows, build-name is used as the major, minor, and patch parts
-# of the product and file versions while build-number is used as the build suffix.
+# En Windows, build-name se usa para las partes major, minor y patch del producto,
+# mientras que build-number se usa como sufijo de compilación.
 version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
 
-# Dependencies specify other packages that your package needs in order to work.
-# To automatically upgrade your package dependencies to the latest versions
-# consider running `flutter pub upgrade --major-versions`. Alternatively,
-# dependencies can be manually updated by changing the version numbers below to
-# the latest version available on pub.dev. To see which dependencies have newer
-# versions available, run `flutter pub outdated`.
+# Las dependencias especifican los paquetes que tu paquete necesita para funcionar.
+# Para actualizar automáticamente las dependencias de tu paquete a las últimas versiones,
+# considera ejecutar `flutter pub upgrade --major-versions`. Alternativamente, las
+# dependencias pueden actualizarse manualmente cambiando los números de versión a
+# continuación por los disponibles más recientes en pub.dev. Para ver qué dependencias
+# tienen versiones más nuevas disponibles, ejecuta `flutter pub outdated`.
 dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
+  # A continuación se agregan las fuentes de iconos de Cupertino a tu aplicación.
+  # Usa con la clase CupertinoIcons para iconos de estilo iOS.
   cupertino_icons: ^1.0.8
   go_router: ^18.2.0
   provider: ^6.1.5+1
@@ -47,19 +47,27 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
+  # El paquete "flutter_lints" a continuación contiene un conjunto de lints
+  # recomendados para fomentar buenas prácticas de programación.
+  # El conjunto de lints proporcionado por el paquete se activa en el archivo
+  # `analysis_options.yaml` ubicado en la raíz de tu paquete. Consulta ese archivo
+  # para desactivar reglas de lint específicas y activar otras adicionales.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
+# Para información sobre la parte genérica de este archivo en Dart, consulta
+# la siguiente página: https://dart.dev/tools/pub/pubspec
 
-# The following section is specific to Flutter packages.
+# La siguiente sección es específica de los paquetes de Flutter.
 flutter:
   uses-material-design: true
 
   assets:
     - assets/images/
+
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  remove_alpha_ios: true
